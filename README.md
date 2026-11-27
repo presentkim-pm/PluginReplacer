@@ -14,7 +14,7 @@
   <img src="https://raw.githubusercontent.com/presentkim-pm/PluginReplacer/main/assets/icon.png" alt="Logo" width="80" height="80">
   <h3>PluginReplacer</h3>
   <p align="center">
-    An plugin that replace the plugin file when the server stop!
+    A plugin that replaces plugin files when the server stops!
 
 [Contact to me][author-discord] · [Report a bug][issues-url] · [Request a feature][issues-url]
 
@@ -24,106 +24,55 @@
 
 <!-- ABOUT THE PROJECT -->
 
-## About The Project
+### Overview
 
-Have you ever encountered problems while updating plugins while the server was running?
-Or do you dislike waiting for the server to shut down to update plugins?
+- **What it does**
+  - Replaces plugin files when the server stops: put the new plugin phar into the `plugin_replace` directory of the
+    server and the old version in `plugins` is swapped for it on shutdown.
+  - Works well together with [HotPluginReload](https://github.com/presentkim-pm/HotPluginReload).
+- **Why it exists**
+  - A running server keeps its plugin phars open (and on some systems locked), so the file cannot be overwritten safely
+    while it runs. Replacing them as the server shuts down avoids that.
 
-Then use this plugin!
-This plugin automatically replaces plugin files in the `plugin_replace` folder when the server shuts down!
+---
 
-##
+### Installation & Requirements
 
------
+- **Server**
+  - [axolotl-pm/PocketMine-MP](https://github.com/axolotl-pm/PocketMine-MP) `5.51` or higher (`plugin.yml` `api: [5.51.0]`),
+    which uses BedrockProtocol 64 (Bedrock `1.26.60`).
+  - PHP `8.4` or higher.
+- **Installation**
+  - Download `PluginReplacer.phar` from [GitHub Releases][releases-url] and place it into your server's `plugins` directory.
+  - Restart the server; the plugin will load automatically according to `plugin.yml`.
+- **Old versions**
+  - The version for the original [pmmp/PocketMine-MP](https://github.com/pmmp/PocketMine-MP) `5.x` (PHP 8.x) is kept on
+    the [`legacy/pmmp-5.44`](https://github.com/presentkim-pm/PluginReplacer/tree/legacy/pmmp-5.44) branch.
+- **Development**
+  - `composer install` then `composer test` runs the PHPUnit tests.
 
-#### Usage
+---
 
-1. Place the plugin phar file to be replaced in the `plugin_replace` folder (In the same directory as `plugin`
-   or `plugin_data`)
-2. Just reboot the server!
+### How To Use
 
-> It works only phar file, not folder.
+1. Put the new plugin `.phar` into the `plugin_replace` directory next to the server's `plugins` directory
+   (created automatically).
+2. Stop the server.
+3. On shutdown, every phar in `plugin_replace` replaces the installed phar with the same plugin name
+   (case-insensitive) and is installed as `{PluginName}_v{version}.phar`.
 
-> Don't care about the file name because plugin analyze and process the Phar file.  
-> Instead, the plugin file will be renamed '{Name}_v{version}.phar'
+- A phar without a valid `plugin.yml` (`name` and `version`) is left in `plugin_replace` and an error is logged.
+- A plugin that is not installed yet is installed as is.
 
-> exmaple) When server directory is configured as below,
-> ```bash
-> . # pmmp directory
-> ├── plugin_replace
-> │   └── ExamplePlugin_v1.1.0.phar
-> │
-> ├── plugins
-> │   ├── Another_v1.0.0.phar
-> │   ├── ExamplePlugin_v1.0.0.phar
-> │   └── PluginReplacer_v1.0.0.phar
-> │
-> └── ...
-> ```
->
-> Then, PluginReplacer will be replace the `ExamplePlugin_v1.0.0.phar` to `ExamplePlugin_v1.1.0.phar`
-> when the server stops.
->
-> ```bash
-> . # pmmp directory
-> ├── plugin_replace
-> │   └── (nothing)
-> │
-> ├── plugins
-> │   ├── Another_v1.0.0.phar
-> │   ├── ExamplePlugin_v1.1.0.phar
-> │   └── PluginReplacer_v1.0.0.phar
-> │
-> └── ...
-> ```
+---
 
-##
+### License
 
------
-
-## Target software:
-
-This plugin officially only works with [`Pocketmine-MP`](https://github.com/pmmp/PocketMine-MP/).
-
-##
-
------
-
-## Downloads
-
-### Download from [Github Releases][releases-url]
-
-[![Github Downloads][release-badge]][releases-url]
-
-##
-
------
-
-## Installation
-
-1) Download plugin `.phar` releases
-2) Move downloaded `.phar` file to server's **/plugins/** folder
-3) Restart the server
-
-##
-
------
-
-## License
-
-Distributed under the **LGPL 3.0**. See [LICENSE][license-url] for more information
-
-##
+Distributed under the **LGPL 3.0**. See [LICENSE][license-url] for more information.
 
 -----
 
 [author-discord]: https://discordapp.com/users/345772340279508993
-
-[poggit-ci-badge]: https://poggit.pmmp.io/ci.shield/presentkim-pm/PluginReplacer/PluginReplacer?style=for-the-badge
-
-[poggit-version-badge]: https://poggit.pmmp.io/shield.api/PluginReplacer?style=for-the-badge
-
-[poggit-downloads-badge]: https://poggit.pmmp.io/shield.dl.total/PluginReplacer?style=for-the-badge
 
 [version-badge]: https://img.shields.io/github/v/release/presentkim-pm/PluginReplacer?display_name=tag&style=for-the-badge&label=VERSION
 
@@ -132,10 +81,6 @@ Distributed under the **LGPL 3.0**. See [LICENSE][license-url] for more informat
 [stars-badge]: https://img.shields.io/github/stars/presentkim-pm/PluginReplacer.svg?style=for-the-badge
 
 [license-badge]: https://img.shields.io/github/license/presentkim-pm/PluginReplacer.svg?style=for-the-badge
-
-[poggit-ci-url]: https://poggit.pmmp.io/ci/presentkim-pm/PluginReplacer/PluginReplacer
-
-[poggit-release-url]: https://poggit.pmmp.io/p/PluginReplacer
 
 [stars-url]: https://github.com/presentkim-pm/PluginReplacer/stargazers
 
@@ -146,5 +91,3 @@ Distributed under the **LGPL 3.0**. See [LICENSE][license-url] for more informat
 [license-url]: https://github.com/presentkim-pm/PluginReplacer/blob/main/LICENSE
 
 [project-icon]: https://raw.githubusercontent.com/presentkim-pm/PluginReplacer/main/assets/icon.png
-
-[project-preview]: https://raw.githubusercontent.com/presentkim-pm/PluginReplacer/main/assets/preview.gif
