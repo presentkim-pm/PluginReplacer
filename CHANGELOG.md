@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### ✨ Features
+- A replacement with a lower version than the installed plugin is skipped with a warning. Set `allow-downgrade: true`
+  in `config.yml` to install it anyway.
+
 ### 🐛 Fixes
 - The installed plugin was deleted before the new one was in place, so a failed replacement left the server without
   the plugin. The new phar is now copied next to the plugins first and the old phar is moved to

@@ -1,0 +1,3 @@
+# [bool] Whether a replacement with a lower version than the installed plugin is installed.
+# When false, the replacement is left in plugin_replace and a warning is logged.
+allow-downgrade: false

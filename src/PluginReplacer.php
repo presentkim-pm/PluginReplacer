@@ -43,7 +43,9 @@ final class PluginReplacer{
         private readonly string $replacementsDir,
         /** The directory where the plugins are installed */
         private readonly string $pluginsDir,
-        private readonly \Logger $logger
+        private readonly \Logger $logger,
+        /** Whether a replacement with a lower version than the installed plugin is installed */
+        private readonly bool $allowDowngrade = false
     ){}
 
     public function replaceAll() : void{
@@ -67,14 +69,14 @@ final class PluginReplacer{
             // Get plugin info of existing plugin
             $path = Path::join($this->pluginsDir, $file);
             try{
-                [$pluginName] = self::readPluginInfo($path);
+                [$pluginName, $pluginVersion] = self::readPluginInfo($path);
             }catch(\Exception){
                 $this->logger->warning("Failed to get plugin info from $path");
                 continue;
             }
 
             // Store plugin info
-            $oldPluginMap[strtolower($pluginName)] = $path;
+            $oldPluginMap[strtolower($pluginName)] = [$path, $pluginVersion];
         }
 
         foreach($replacementFiles as $file){
@@ -91,7 +93,14 @@ final class PluginReplacer{
                 continue;
             }
 
-            $oldPluginPath = $oldPluginMap[strtolower($pluginName)] ?? null;
+            [$oldPluginPath, $oldPluginVersion] = $oldPluginMap[strtolower($pluginName)] ?? [null, null];
+            if(!$this->allowDowngrade && $oldPluginVersion !== null && self::isDowngrade($oldPluginVersion, $pluginVersion)){
+                $this->logger->warning(
+                    "Skipped replacing $pluginName v$oldPluginVersion with the lower version v$pluginVersion, "
+                    . "set allow-downgrade to true to install it"
+                );
+                continue;
+            }
             $newPluginPath = Path::join($this->pluginsDir, self::getPluginFileName($pluginName, $pluginVersion));
             if(!$this->replace($path, $newPluginPath, $oldPluginPath)){
                 $this->logger->error("Failed to replace plugin $pluginName, the installed plugin is kept");
@@ -159,6 +168,13 @@ final class PluginReplacer{
             @unlink($backupPath);
         }
         return @rename($pluginPath, $backupPath) ? $backupPath : null;
+    }
+
+    /**
+     * Returns whether the new version is lower than the installed version, compared with {@link version_compare()}.
+     */
+    public static function isDowngrade(string $installedVersion, string $newVersion) : bool{
+        return version_compare($newVersion, $installedVersion, "<");
     }
 
     /**

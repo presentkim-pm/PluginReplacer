@@ -47,8 +47,8 @@ final class PluginReplacerTest extends TestCase{
         return $path;
     }
 
-    private function createReplacer(?\Logger $logger = null) : PluginReplacer{
-        return new PluginReplacer($this->replacementsDir, $this->pluginsDir, $logger ?? $this->createStub(\Logger::class));
+    private function createReplacer(bool $allowDowngrade = false) : PluginReplacer{
+        return new PluginReplacer($this->replacementsDir, $this->pluginsDir, $this->createStub(\Logger::class), $allowDowngrade);
     }
 
     public function testReadPluginInfo() : void{
@@ -91,6 +91,19 @@ final class PluginReplacerTest extends TestCase{
         self::assertFileExists($this->pluginsDir . '/foo_v1.1.0.phar');
         self::assertFileExists($this->replacementsDir . '/backup/foo-old.phar');
         self::assertSame([], glob($this->pluginsDir . '/.*.tmp'));
+    }
+
+    public function testSkipsLowerVersionUnlessAllowed() : void{
+        $old = $this->createPhar($this->pluginsDir, 'foo.phar', "name: Foo\nversion: 1.10.0\n");
+        $new = $this->createPhar($this->replacementsDir, 'foo.phar', "name: Foo\nversion: 1.9.0\n");
+
+        $this->createReplacer()->replaceAll();
+        self::assertFileExists($old);
+        self::assertFileExists($new);
+
+        $this->createReplacer(allowDowngrade: true)->replaceAll();
+        self::assertFileDoesNotExist($old);
+        self::assertFileExists($this->pluginsDir . '/Foo_v1.9.0.phar');
     }
 
     public function testInstallsNewPluginAndIgnoresInvalidFiles() : void{

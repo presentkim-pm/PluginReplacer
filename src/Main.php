@@ -33,6 +33,8 @@ use Symfony\Component\Filesystem\Path;
 final class Main extends PluginBase{
 
     protected function onLoad() : void{
+        $this->saveDefaultConfig();
+
         $replacementsDir = Path::join($this->getServer()->getDataPath(), "plugin_replace");
         if(!is_dir($replacementsDir) && !@mkdir($replacementsDir) && !is_dir($replacementsDir)){
             $this->getLogger()->warning("Failed to create the replacement directory $replacementsDir");
@@ -44,7 +46,8 @@ final class Main extends PluginBase{
         $replacer = new PluginReplacer(
             Path::join($this->getServer()->getDataPath(), "plugin_replace"),
             $this->getServer()->getPluginPath(),
-            $this->getLogger()
+            $this->getLogger(),
+            allowDowngrade: (bool) $this->getConfig()->get("allow-downgrade", false)
         );
 
         register_shutdown_function($replacer->replaceAll(...));
