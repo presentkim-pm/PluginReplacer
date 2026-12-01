@@ -61,8 +61,23 @@
 3. On shutdown, every phar in `plugin_replace` replaces the installed phar with the same plugin name
    (case-insensitive) and is installed as `{PluginName}_v{version}.phar`.
 
+- The new phar is copied next to the plugins first, then the old phar is moved to `plugin_replace/backup/`.
+  If the replacement fails, the old phar is moved back, so a plugin is never lost.
+- A replacement with a lower version than the installed plugin is skipped and stays in `plugin_replace`
+  (see `allow-downgrade` below).
 - A phar without a valid `plugin.yml` (`name` and `version`) is left in `plugin_replace` and an error is logged.
 - A plugin that is not installed yet is installed as is.
+
+---
+
+### Configuration
+
+`plugin_data/PluginReplacer/config.yml`
+
+```yaml
+# [bool] Whether a replacement with a lower version than the installed plugin is installed.
+allow-downgrade: false
+```
 
 ---
 
