@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.1.0 (2026-12-01)
 
 ### ✨ Features
 - A replacement with a lower version than the installed plugin is skipped with a warning. Set `allow-downgrade: true`
