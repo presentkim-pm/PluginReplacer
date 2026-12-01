@@ -35,6 +35,9 @@ use Symfony\Component\Filesystem\Path;
  */
 final class PluginReplacer{
 
+    /** The directory in the replacements directory where the replaced plugins are kept */
+    public const string BACKUP_DIR = "backup";
+
     public function __construct(
         /** The directory where the replacement plugins are stored */
         private readonly string $replacementsDir,
@@ -88,25 +91,74 @@ final class PluginReplacer{
                 continue;
             }
 
-            // Delete old plugins
             $oldPluginPath = $oldPluginMap[strtolower($pluginName)] ?? null;
-            if($oldPluginPath !== null && file_exists($oldPluginPath) && !unlink($oldPluginPath)){
-                $this->logger->error("Failed to delete old plugin $pluginName");
+            $newPluginPath = Path::join($this->pluginsDir, self::getPluginFileName($pluginName, $pluginVersion));
+            if(!$this->replace($path, $newPluginPath, $oldPluginPath)){
+                $this->logger->error("Failed to replace plugin $pluginName, the installed plugin is kept");
                 continue;
             }
 
-            // Replace new plugins
-            $newPluginPath = Path::join($this->pluginsDir, self::getPluginFileName($pluginName, $pluginVersion));
-            if(!rename($path, $newPluginPath)){
-                if(!copy($path, $newPluginPath)){
-                    $this->logger->error("Failed to replace plugin $pluginName");
-                    continue;
-                }
-
-                $this->logger->warning("Failed to replace plugin $pluginName, copied instead");
-            }
             $this->logger->info("Replaced plugin $pluginName");
         }
+    }
+
+    /**
+     * Installs the replacement phar without losing the installed plugin on failure :
+     * the new phar is copied next to the plugins first, the old phar is moved to the backup directory,
+     * then the copy is renamed into place. The old phar is restored if the last step fails.
+     *
+     * @return bool whether the new phar is installed
+     */
+    private function replace(string $replacementPath, string $newPluginPath, ?string $oldPluginPath) : bool{
+        // Copy into the plugins directory first, so the final rename stays on the same file system
+        $tempPath = Path::join($this->pluginsDir, "." . basename($newPluginPath) . ".tmp");
+        if(!@copy($replacementPath, $tempPath)){
+            return false;
+        }
+
+        $backupPath = null;
+        if($oldPluginPath !== null && file_exists($oldPluginPath)){
+            $backupPath = $this->backup($oldPluginPath);
+            if($backupPath === null){
+                @unlink($tempPath);
+                return false;
+            }
+        }
+
+        if(file_exists($newPluginPath)){
+            @unlink($newPluginPath); // rename() does not overwrite on Windows
+        }
+        if(!@rename($tempPath, $newPluginPath)){
+            @unlink($tempPath);
+            if($backupPath !== null && !@rename($backupPath, $oldPluginPath)){
+                $this->logger->critical("Failed to restore $oldPluginPath, a copy is kept in $backupPath");
+            }
+            return false;
+        }
+
+        if(!@unlink($replacementPath)){
+            $this->logger->warning("Failed to remove $replacementPath after it was installed");
+        }
+        return true;
+    }
+
+    /**
+     * Moves the installed phar into the backup directory, the previous backup of the same file is overwritten.
+     *
+     * @return string|null the backup path, null if the phar could not be moved
+     */
+    private function backup(string $pluginPath) : ?string{
+        $backupDir = Path::join($this->replacementsDir, self::BACKUP_DIR);
+        if(!is_dir($backupDir) && !@mkdir($backupDir) && !is_dir($backupDir)){
+            $this->logger->error("Failed to create the backup directory $backupDir");
+            return null;
+        }
+
+        $backupPath = Path::join($backupDir, basename($pluginPath));
+        if(file_exists($backupPath)){
+            @unlink($backupPath);
+        }
+        return @rename($pluginPath, $backupPath) ? $backupPath : null;
     }
 
     /**

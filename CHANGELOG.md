@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### 🐛 Fixes
+- The installed plugin was deleted before the new one was in place, so a failed replacement left the server without
+  the plugin. The new phar is now copied next to the plugins first and the old phar is moved to
+  `plugin_replace/backup/`; it is moved back if the replacement fails.
+
 ## 2.0.0 (2026-11-27)
 
 The Poggit plugin version for the original [pmmp/PocketMine-MP](https://github.com/pmmp/PocketMine-MP) 5.x is kept on the

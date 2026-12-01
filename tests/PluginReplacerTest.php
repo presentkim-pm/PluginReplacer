@@ -89,6 +89,8 @@ final class PluginReplacerTest extends TestCase{
         self::assertFileDoesNotExist($new);
         self::assertFileExists($other);
         self::assertFileExists($this->pluginsDir . '/foo_v1.1.0.phar');
+        self::assertFileExists($this->replacementsDir . '/backup/foo-old.phar');
+        self::assertSame([], glob($this->pluginsDir . '/.*.tmp'));
     }
 
     public function testInstallsNewPluginAndIgnoresInvalidFiles() : void{
