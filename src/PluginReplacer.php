@@ -30,20 +30,6 @@ namespace kim\present\pluginreplacer;
 use Symfony\Component\Filesystem\Exception\FileNotFoundException;
 use Symfony\Component\Filesystem\Path;
 
-use function copy;
-use function file_exists;
-use function is_array;
-use function is_dir;
-use function is_file;
-use function is_scalar;
-use function preg_replace;
-use function rename;
-use function scandir;
-use function str_ends_with;
-use function strtolower;
-use function unlink;
-use function yaml_parse;
-
 /**
  * Replaces the plugin phars in the plugins directory with the ones in the replacements directory
  */

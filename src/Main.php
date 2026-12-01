@@ -30,10 +30,6 @@ namespace kim\present\pluginreplacer;
 use pocketmine\plugin\PluginBase;
 use Symfony\Component\Filesystem\Path;
 
-use function is_dir;
-use function mkdir;
-use function register_shutdown_function;
-
 final class Main extends PluginBase{
 
     protected function onLoad() : void{
