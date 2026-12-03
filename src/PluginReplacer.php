@@ -48,16 +48,24 @@ final class PluginReplacer{
         private readonly bool $allowDowngrade = false
     ){}
 
-    public function replaceAll() : void{
+    /**
+     * Reads the replacements directory and decides what happens to each phar in it.
+     * {@link replaceAll()} follows this plan, so it is what will be installed on shutdown.
+     *
+     * @param bool $warnUnreadable whether to log the installed phars whose plugin.yml could not be read
+     *
+     * @return ReplacementEntry[] in the order of the file names
+     */
+    public function plan(bool $warnUnreadable = false) : array{
         // Pass if the replacement directory does not exist
         if(!is_dir($this->replacementsDir)){
-            return;
+            return [];
         }
 
         $replacementFiles = @scandir($this->replacementsDir);
         $pluginFiles = @scandir($this->pluginsDir);
         if($replacementFiles === false || $pluginFiles === false){
-            return;
+            return [];
         }
 
         $oldPluginMap = [];
@@ -71,7 +79,9 @@ final class PluginReplacer{
             try{
                 [$pluginName, $pluginVersion] = self::readPluginInfo($path);
             }catch(\Exception){
-                $this->logger->warning("Failed to get plugin info from $path");
+                if($warnUnreadable){
+                    $this->logger->warning("Failed to get plugin info from $path");
+                }
                 continue;
             }
 
@@ -79,6 +89,7 @@ final class PluginReplacer{
             $oldPluginMap[strtolower($pluginName)] = [$path, $pluginVersion];
         }
 
+        $entries = [];
         foreach($replacementFiles as $file){
             if(!str_ends_with($file, ".phar")){
                 continue;
@@ -89,20 +100,48 @@ final class PluginReplacer{
             try{
                 [$pluginName, $pluginVersion] = self::readPluginInfo($path);
             }catch(\Exception){
-                $this->logger->error("Failed to get plugin info from $path");
+                $entries[] = new ReplacementEntry($path, ReplacementStatus::SkipUnreadable);
                 continue;
             }
 
             [$oldPluginPath, $oldPluginVersion] = $oldPluginMap[strtolower($pluginName)] ?? [null, null];
-            if(!$this->allowDowngrade && $oldPluginVersion !== null && self::isDowngrade($oldPluginVersion, $pluginVersion)){
+            $status = match(true){
+                $oldPluginVersion === null => ReplacementStatus::Install,
+                !$this->allowDowngrade && self::isDowngrade($oldPluginVersion, $pluginVersion)
+                => ReplacementStatus::SkipDowngrade,
+                default => ReplacementStatus::Replace
+            };
+            $entries[] = new ReplacementEntry(
+                $path,
+                $status,
+                $pluginName,
+                $pluginVersion,
+                $oldPluginPath,
+                $oldPluginVersion
+            );
+        }
+        return $entries;
+    }
+
+    public function replaceAll() : void{
+        foreach($this->plan(warnUnreadable: true) as $entry){
+            $path = $entry->path;
+            $pluginName = $entry->pluginName;
+            $pluginVersion = $entry->newVersion;
+            if($pluginName === null || $pluginVersion === null){
+                $this->logger->error("Failed to get plugin info from $path");
+                continue;
+            }
+
+            if($entry->status === ReplacementStatus::SkipDowngrade){
                 $this->logger->warning(
-                    "Skipped replacing $pluginName v$oldPluginVersion with the lower version v$pluginVersion, "
+                    "Skipped replacing $pluginName v{$entry->installedVersion} with the lower version v$pluginVersion, "
                     . "set allow-downgrade to true to install it"
                 );
                 continue;
             }
             $newPluginPath = Path::join($this->pluginsDir, self::getPluginFileName($pluginName, $pluginVersion));
-            if(!$this->replace($path, $newPluginPath, $oldPluginPath)){
+            if(!$this->replace($path, $newPluginPath, $entry->installedPath)){
                 $this->logger->error("Failed to replace plugin $pluginName, the installed plugin is kept");
                 continue;
             }

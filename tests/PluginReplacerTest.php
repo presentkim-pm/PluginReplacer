@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace kim\present\pluginreplacer\tests;
 
 use kim\present\pluginreplacer\PluginReplacer;
+use kim\present\pluginreplacer\ReplacementEntry;
+use kim\present\pluginreplacer\ReplacementStatus;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Filesystem\Exception\FileNotFoundException;
 
@@ -116,6 +118,37 @@ final class PluginReplacerTest extends TestCase{
         self::assertFileExists($this->pluginsDir . '/New_v1.0.0.phar');
         self::assertFileExists($this->replacementsDir . '/broken.phar');
         self::assertFileExists($this->replacementsDir . '/notes.txt');
+    }
+
+    public function testPlanMatchesWhatIsReplaced() : void{
+        $this->createPhar($this->pluginsDir, 'foo.phar', "name: Foo\nversion: 1.10.0\n");
+        $this->createPhar($this->pluginsDir, 'bar.phar', "name: Bar\nversion: 1.0.0\n");
+        $this->createPhar($this->replacementsDir, 'a-foo.phar', "name: foo\nversion: 1.9.0\n");
+        $this->createPhar($this->replacementsDir, 'b-bar.phar', "name: Bar\nversion: 1.1.0\n");
+        $this->createPhar($this->replacementsDir, 'c-new.phar', "name: New\nversion: 1.0.0\n");
+        $this->createPhar($this->replacementsDir, 'd-broken.phar', "version: 1.0.0\n");
+
+        $plan = $this->createReplacer()->plan();
+        self::assertSame(
+            [
+                ReplacementStatus::SkipDowngrade,
+                ReplacementStatus::Replace,
+                ReplacementStatus::Install,
+                ReplacementStatus::SkipUnreadable
+            ],
+            array_map(static fn(ReplacementEntry $entry) => $entry->status, $plan)
+        );
+        self::assertSame('1.10.0', $plan[0]->installedVersion);
+        self::assertSame('1.9.0', $plan[0]->newVersion);
+        self::assertSame('1.0.0', $plan[1]->installedVersion);
+        self::assertNull($plan[2]->installedVersion);
+        self::assertNull($plan[3]->pluginName);
+
+        $plan = $this->createReplacer(allowDowngrade: true)->plan();
+        self::assertSame(ReplacementStatus::Replace, $plan[0]->status);
+
+        // Nothing is touched by planning
+        self::assertCount(4, glob($this->replacementsDir . '/*.phar'));
     }
 
     public function testMissingReplacementDirectoryIsIgnored() : void{
