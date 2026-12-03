@@ -2,7 +2,7 @@
 name: PluginReplacer
 main: kim\present\pluginreplacer\Main
 src-namespace-prefix: kim\present\pluginreplacer
-version: 2.1.0
+version: 2.2.0
 api: [ 5.51.0 ]
 author: PresentKim
 description: Replace the plugin file when the server stop!

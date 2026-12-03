@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.2.0 (2026-12-03)
+
+### ✨ Features
+- `/pluginreplacer list` (alias `/prp`, permission `pluginreplacer.cmd`, default op) shows the phars waiting in
+  `plugin_replace` before the restart: plugin name, installed version -> new version (or new install), and whether it
+  is skipped (a downgrade while `allow-downgrade` is `false`, or an unreadable phar). `/pluginreplacer help` lists the
+  subcommands. The list uses the same plan as the shutdown replacement.
+- Messages are translated per player with libmultilingual (`eng`, `kor`).
+
+### 🔄 Changes
+- `PluginReplacer::plan()` returns what happens to each phar; `replaceAll()` follows it.
+- Added `presentkim/libcommand` and `presentkim/libmultilingual` as dependencies.
+
 ## 2.1.0 (2026-12-01)
 
 ### ✨ Features
