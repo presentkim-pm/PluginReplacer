@@ -67,6 +67,23 @@
   (see `allow-downgrade` below).
 - A phar without a valid `plugin.yml` (`name` and `version`) is left in `plugin_replace` and an error is logged.
 - A plugin that is not installed yet is installed as is.
+- Check the result in advance with `/pluginreplacer list`.
+
+---
+
+### Commands
+
+| Command | Permission | Description |
+|---|---|---|
+| `/pluginreplacer list` (alias `/prp list`) | `pluginreplacer.cmd.list` (default: op) | Shows the phars waiting in `plugin_replace` before you restart |
+| `/pluginreplacer help` | `pluginreplacer.cmd.help` (default: op) | Shows the subcommands |
+
+`/pluginreplacer list` shows, for each phar in `plugin_replace`, the plugin name and `installed version -> new version`
+(`new install` if it is not installed yet). A phar that will be skipped is marked: a lower version while
+`allow-downgrade` is `false`, or a phar whose `plugin.yml` cannot be read. It uses the same check as the shutdown
+replacement, so the list is what will actually happen. An empty folder shows a message instead.
+
+Messages follow the language of each player (`eng`, `kor`). `pluginreplacer.cmd` is the permission of the whole command.
 
 ---
 
