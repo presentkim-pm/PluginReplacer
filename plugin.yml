@@ -6,4 +6,9 @@ version: 2.1.0
 api: [ 5.51.0 ]
 author: PresentKim
 description: Replace the plugin file when the server stop!
+
+permissions:
+  pluginreplacer.cmd:
+    description: Allows use pluginreplacer command
+    default: op
 ...

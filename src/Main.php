@@ -27,10 +27,21 @@ declare(strict_types=1);
 
 namespace kim\present\pluginreplacer;
 
+use kim\present\lib\command\BaseCommand;
+use kim\present\lib\command\completion\CompletionRegistry;
+use kim\present\lib\command\config\CommandConfigData;
+use kim\present\lib\command\overload\NamedOverload;
+use kim\present\lib\command\overload\Overload;
+use kim\present\lib\command\translator\ClosureMessageTranslator;
+use kim\present\libmultilingual\traits\MultilingualPluginTrait;
+use pocketmine\command\CommandSender;
 use pocketmine\plugin\PluginBase;
 use Symfony\Component\Filesystem\Path;
 
 final class Main extends PluginBase{
+    use MultilingualPluginTrait;
+
+    private PluginReplacer $replacer;
 
     protected function onLoad() : void{
         $this->saveDefaultConfig();
@@ -43,13 +54,62 @@ final class Main extends PluginBase{
 
     protected function onEnable() : void{
         // Resolve everything now, the server is already shutting down when the shutdown function is called
-        $replacer = new PluginReplacer(
+        $this->replacer = new PluginReplacer(
             Path::join($this->getServer()->getDataPath(), "plugin_replace"),
             $this->getServer()->getPluginPath(),
             $this->getLogger(),
             allowDowngrade: (bool) $this->getConfig()->get("allow-downgrade", false)
         );
 
-        register_shutdown_function($replacer->replaceAll(...));
+        register_shutdown_function($this->replacer->replaceAll(...));
+
+        CompletionRegistry::getInstance()->activate($this);
+
+        $command = new BaseCommand(
+            "pluginreplacer",
+            $this,
+            new CommandConfigData("pluginreplacer", [
+                "name" => "pluginreplacer",
+                "permission" => "op",
+                "aliases" => ["prp"]
+            ]),
+            new ClosureMessageTranslator(
+                function(string $id, array $params, ?CommandSender $sender) : ?string{
+                    $translated = $this->translate($id, $params, $sender);
+                    return $translated === $id ? null : $translated; // null falls back to the English default
+                }
+            )
+        );
+        // /pluginreplacer list
+        $command->addOverload((new NamedOverload($command, "list"))->setHandler($this->handleList(...)));
+        $command->enableHelp();
+        $this->getServer()->getCommandMap()->register($this->getName(), $command);
+    }
+
+    /**
+     * Shows what will happen to each phar in the replacements directory on shutdown
+     *
+     * @param array<int|string, mixed> $args
+     */
+    private function handleList(CommandSender $sender, array $args, Overload $overload) : bool{
+        $entries = $this->replacer->plan();
+        if(count($entries) === 0){
+            $sender->sendMessage($this->translate("pluginreplacer.list.empty", [], $sender));
+            return true;
+        }
+
+        $sender->sendMessage($this->translate("pluginreplacer.list.header", [count($entries)], $sender));
+        foreach($entries as $entry){
+            $sender->sendMessage($this->translate(
+                "pluginreplacer.list.entry." . lcfirst($entry->status->name),
+                [
+                    $entry->pluginName ?? basename($entry->path),
+                    $entry->installedVersion ?? "",
+                    $entry->newVersion ?? ""
+                ],
+                $sender
+            ));
+        }
+        return true;
     }
 }
